@@ -22,6 +22,13 @@ export function det(a: Matrix): number {
   return math.det(a) as unknown as number
 }
 
+/** 矩阵的迹：主对角线元素之和（相似变换下保持不变） */
+export function trace(a: Matrix): number {
+  let sum = 0
+  for (let i = 0; i < a.length; i++) sum += a[i][i]
+  return sum
+}
+
 export function isInvertible(a: Matrix, tol = 1e-9): boolean {
   return Math.abs(det(a)) > tol
 }

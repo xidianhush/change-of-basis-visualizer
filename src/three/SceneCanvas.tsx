@@ -4,6 +4,7 @@ import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-thr
 import * as THREE from 'three'
 import type { CellId } from '../lib/motion'
 import AnimatedScene from './AnimatedScene'
+import EigenOverlay from './EigenOverlay'
 import { useLabStore } from '../store/useLabStore'
 import { computeGlobalBounds, type Bounds } from '../lib/viewBounds'
 
@@ -116,6 +117,9 @@ export default function SceneCanvas({
         frameColor={frameColor}
         trackColor={trackColor}
       />
+
+      {/* 第4期新增：特征向量与特征方向叠加层 */}
+      <EigenOverlay dim={dim} cell={cell} />
 
       <CameraRig dim={dim} uniform={uniform} bounds={bounds} />
       <OrbitControls

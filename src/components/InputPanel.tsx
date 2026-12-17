@@ -1,7 +1,9 @@
-import { Braces, Crosshair, Eye, EyeOff, Play, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
+import { useMemo } from 'react'
+import { Braces, Crosshair, Eye, EyeOff, Play, RotateCcw, Sparkles, TriangleAlert, Wand2 } from 'lucide-react'
 import { BlockMath } from 'react-katex'
 import { useLabStore, type FieldKey } from '../store/useLabStore'
 import { PRESETS } from '../lib/presets'
+import { analyzeEigen } from '../lib/eigen'
 
 const FIELD_META: Record<FieldKey, { label: string; symbol: string }> = {
   basis1: { label: '坐标系 1 的基（标准基）', symbol: 'B₁ = I' },
@@ -132,6 +134,12 @@ export default function InputPanel() {
   const loadPreset = useLabStore((s) => s.loadPreset)
   const reset = useLabStore((s) => s.reset)
   const globalError = useLabStore((s) => s.errors.global)
+  const diagonalize = useLabStore((s) => s.diagonalize)
+  const A = useLabStore((s) => s.A)
+
+  // 当前 A 的特征系统，决定能否一键对角化
+  const eigenInfo = useMemo(() => (A ? analyzeEigen(A) : null), [A])
+  const canDiagonalize = eigenInfo?.kind === 'real'
 
   return (
     <aside className="flex w-80 shrink-0 flex-col border-r border-slate-800/80 bg-slate-900/40">
@@ -171,6 +179,29 @@ export default function InputPanel() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* 一键相似对角化：仅当 A 可在实数域对角化时可点 */}
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            disabled={!canDiagonalize}
+            onClick={diagonalize}
+            title={eigenInfo?.message ?? '等待输入矩阵'}
+            className={`flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+              canDiagonalize
+                ? 'border-orange-500/60 bg-orange-500/15 text-orange-300 hover:bg-orange-500/25'
+                : 'cursor-not-allowed border-slate-800 bg-slate-900/40 text-slate-600'
+            }`}
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            一键相似对角化
+          </button>
+          {eigenInfo && !canDiagonalize && (
+            <p className="text-[10px] leading-snug text-slate-500">
+              {eigenInfo.message}
+            </p>
+          )}
         </div>
 
         {globalError && (

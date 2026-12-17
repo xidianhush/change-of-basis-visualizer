@@ -17,6 +17,11 @@
 - **默认预设**：旋转 90°、剪切、对角化（特征基，`B=diag(3,1)`）、特征基（`B=diag(3,-1)`）、3D 缩放；均严格满足相似关系。
 - **自由探索**：可故意输入不满足公式的 `B`，观察两个坐标系变换结果的形变异常（徽标变红）。
 - **平滑动画**：矩阵变化时参考点、线框、基向量以 easeInOutCubic 补间过渡，四宫格同步；补间基于墙钟时间，帧率无关。
+- **特征系统自动分析**：自动计算 `A` 的特征值与特征向量，并在实数域上分类——可对角化 / 含共轭复特征值 / 缺陷矩阵（独立特征向量数不足），数值噪声在容差内收敛。
+- **特征向量几何可视化（Av=λv）**：在视口中以橙色发光箭头与虚线方向轴渲染特征向量，应用 `A` 时可直观看到其方向不变、仅按特征值 λ 伸缩（λ 为负时反转），与改变方向的普通基向量形成对照。
+- **一键相似对角化**：可对角化时，用特征向量自动构造过渡矩阵 `P`，使 `B` 实时变为对角阵（对角元即特征值）；不可对角化时按钮禁用并说明原因。
+- **相似不变量面板**：并列对照 `A`、`B` 的迹 `tr`、行列式 `det` 与特征值集合，验证相似变换只改变矩阵外观、不改变这些本质属性。
+- **URL 深链**：支持 `?preset=<id>` 定位预设、`?t=<0~1>` 定位动画进度、`?diag=1` 自动执行对角化，便于分享与复现特定演示。
 
 ## 技术栈
 
@@ -49,23 +54,26 @@ npm run preview
 
 ```
 src/
-├── App.tsx                     # 整体布局：顶栏 + 输入面板 + 数据面板 + 四宫格
+├── App.tsx                     # 整体布局：顶栏 + 输入面板 + 数据/不变量面板 + 四宫格 + URL 深链
 ├── main.tsx
 ├── index.css                   # Tailwind v4 + 暗色全局样式
 ├── components/
-│   ├── InputPanel.tsx          # LaTeX 输入 + 预设 + 错误提示
+│   ├── InputPanel.tsx          # LaTeX 输入 + 预设 + 一键对角化 + 错误提示
 │   ├── DataPanel.tsx           # A/B/P/P⁻¹/基向量 KaTeX 面板 + 相似判定徽标
+│   ├── InvariantsPanel.tsx     # 相似不变量对照：tr/det/特征值集合
 │   └── ViewCell.tsx            # 单个视口外壳（标题栏 + 图例）
 ├── lib/
-│   ├── matrix.ts               # mathjs 封装：乘法、求逆、行列式、computeSimilar
+│   ├── matrix.ts               # mathjs 封装：乘法、求逆、行列式、迹、computeSimilar
+│   ├── eigen.ts                # 特征系统分析：eigs + 可对角化分类 + 特征基构造
 │   ├── latex.ts                # bmatrix 解析、矩阵转 LaTeX、数值格式化
 │   ├── presets.ts              # 默认预设（B 由公式现算）
 │   └── referenceGeometry.ts    # 参考网格点 / 单位框边 / 点变换
 ├── store/
-│   └── useLabStore.ts          # zustand 全局状态与派生计算
+│   └── useLabStore.ts          # zustand 全局状态、派生计算与 diagonalize action
 └── three/
     ├── SceneCanvas.tsx         # 独立 Canvas：2D 正交 / 3D 透视 + 控制器
     ├── AnimatedScene.tsx       # 点云/线框/基箭头 + 确定性补间动画
+    ├── EigenOverlay.tsx        # 特征向量箭头与方向轴叠加层（Av=λv）
     └── CanvasErrorBoundary.tsx # WebGL 失败兜底
 ```
 

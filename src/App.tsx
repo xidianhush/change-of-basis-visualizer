@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { Box, Boxes, Layers, MoveRight } from 'lucide-react'
 import InputPanel from './components/InputPanel'
 import DataPanel from './components/DataPanel'
+import InvariantsPanel from './components/InvariantsPanel'
 import ViewCell from './components/ViewCell'
 import AnimationControls from './components/AnimationControls'
 import LabViewport, { type Variant } from './three/LabViewport'
 import { useLabStore } from './store/useLabStore'
+import { PRESETS } from './lib/presets'
 
 const ANIM_SPEED = 0.16 // 每秒 progress 增量（约 6 秒一轮，四段各约 1.5 秒）
 
@@ -55,6 +57,23 @@ export default function App() {
   const dim = useLabStore((s) => s.dim)
   const isPlaying = useLabStore((s) => s.isPlaying)
 
+  // URL 深链：?preset=<id> 载入指定预设，?t=<0~1> 定位动画进度，便于分享/截图
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('preset')
+    const target = id ? PRESETS.find((p) => p.id === id) : null
+    if (target) useLabStore.getState().loadPreset(target)
+    // 深链 ?diag=1：挂载后自动执行一次相似对角化（用于验证/演示）
+    if (params.get('diag') === '1') useLabStore.getState().diagonalize()
+    const t = params.get('t')
+    if (t !== null) {
+      const parsed = Number.parseFloat(t)
+      if (Number.isFinite(parsed)) {
+        useLabStore.getState().setProgress(Math.min(Math.max(parsed, 0), 1))
+      }
+    }
+  }, [])
+
   // 播放：requestAnimationFrame 推进 progress，到达 1 后循环回 0
   useEffect(() => {
     if (!isPlaying) return
@@ -99,6 +118,7 @@ export default function App() {
 
         <main className="flex min-w-0 flex-1 flex-col">
           <DataPanel />
+          <InvariantsPanel />
           <AnimationControls />
 
           {/* 四宫格 2×2，每个视口独立 Canvas、共享 zustand 状态 */}

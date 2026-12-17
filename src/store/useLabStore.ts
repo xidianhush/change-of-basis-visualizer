@@ -15,6 +15,7 @@ import {
   ParseError,
 } from '../lib/latex'
 import { PRESETS, type Preset } from '../lib/presets'
+import { analyzeEigen, buildEigenBasis } from '../lib/eigen'
 
 export type FieldKey = 'basis1' | 'p' | 'a' | 'b'
 
@@ -62,6 +63,12 @@ interface LabState {
   /** 统一镜头：四格使用同一居中视野并锁定平移缩放，便于直接比对同一坐标 */
   uniformView: boolean
   setUniformView: (on: boolean) => void
+
+  /**
+   * 一键相似对角化：用当前 A 的特征向量构造过渡矩阵 P，
+   * 使 B 自动变为对角阵（对角元=特征值）。不可对角化时返回 false，不改动状态。
+   */
+  diagonalize: () => boolean
 }
 
 /** 坐标系1 默认追踪向量：2D [2;3]，3D [2;3;1] */
@@ -339,4 +346,27 @@ export const useLabStore = create<LabState>((set, get) => ({
   setShowV2: (on) => set({ showV2: on }),
 
   setUniformView: (on) => set({ uniformView: on }),
+
+  diagonalize: () => {
+    const { A } = get()
+    if (!A) return false
+    const basis = buildEigenBasis(analyzeEigen(A))
+    if (!basis) return false
+
+    set((s) => ({
+      P: basis.P,
+      B: basis.diagB,
+      Pinv: inv(basis.P),
+      expectedB: computeSimilar(A, basis.P),
+      similarityHolds: true,
+      progress: 0,
+      latex: {
+        ...s.latex,
+        p: matrixToLatex(basis.P),
+        b: matrixToLatex(basis.diagB),
+      },
+      ...resolveBoth(s.v1Latex, s.v2Latex, s.dim),
+    }))
+    return true
+  },
 }))
